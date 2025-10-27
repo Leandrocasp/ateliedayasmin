@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ateliê da Yasmin Lima Pereira</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="app-header" role="banner">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">🎨</span>
+        <div class="titles">
+          <h1 class="title">Ateliê da Yasmin</h1>
+          <p class="subtitle">Desenhar, pintar, ler e se divertir</p>
+        </div>
+      </div>
+      <div class="status">
+        <button class="btn" id="btnHelp" title="Ajuda">❔</button>
+        <button class="btn" id="btnPrint" title="Imprimir/Exportar">🖨️ Exportar</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Modos do Ateliê">
+      <button role="tab" aria-selected="true" class="tab active" data-tab="draw">Desenhar</button>
+      <button role="tab" class="tab" data-tab="paint">Pintar</button>
+      <button role="tab" class="tab" data-tab="read">Ler</button>
+      <button role="tab" class="tab" data-tab="play">Divertir</button>
+    </nav>
+
+    <main class="screens" aria-live="polite">
+      <!-- Desenhar -->
+      <section id="tab-draw" class="screen" aria-labelledby="titleDraw">
+        <h2 id="titleDraw">Desenhar</h2>
+        <div class="toolbar">
+          <label>Cor <input type="color" id="drawColor" value="#222222"></label>
+          <label>Tamanho <input type="range" id="drawSize" min="1" max="48" value="6"></label>
+          <button class="btn" id="btnEraser">Borracha</button>
+          <button class="btn" id="btnClearDraw">Limpar</button>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvasDraw" width="900" height="600" class="paper"></canvas>
+        </div>
+      </section>
+
+      <!-- Pintar -->
+      <section id="tab-paint" class="screen hidden" aria-labelledby="titlePaint">
+        <h2 id="titlePaint">Pintar</h2>
+        <div class="toolbar">
+          <span>Escolha um desenho e pinte tocando nas áreas:</span>
+          <select id="paintTemplate">
+            <option value="flower">Flor</option>
+            <option value="butterfly">Borboleta</option>
+            <option value="house">Casinha</option>
+          </select>
+          <label>Cor <input type="color" id="paintColor" value="#ff6b6b"></label>
+          <button class="btn" id="btnClearPaint">Limpar</button>
+        </div>
+        <div class="canvas-wrap">
+          <svg id="svgPaint" class="paper" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg" aria-label="Área para pintar"></svg>
+        </div>
+      </section>
+
+      <!-- Ler -->
+      <section id="tab-read" class="screen hidden" aria-labelledby="titleRead">
+        <h2 id="titleRead">Ler</h2>
+        <p class="muted">História interativa para Yasmin Lima Pereira</p>
+        <div class="story">
+          <div class="page" id="storyPage"></div>
+          <div class="story-actions">
+            <button class="btn" id="btnPrev">◀</button>
+            <button class="btn" id="btnSpeak">🔊 Ler em voz alta</button>
+            <button class="btn" id="btnNext">▶</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Divertir -->
+      <section id="tab-play" class="screen hidden" aria-labelledby="titlePlay">
+        <h2 id="titlePlay">Joguinhos rápidos</h2>
+        <div class="play-grid">
+          <div class="play-card">
+            <h3>Ligue os Pontos</h3>
+            <canvas id="canvasDots" width="500" height="350" class="paper"></canvas>
+            <div class="actions">
+              <button class="btn" id="btnDotsNew">Novo</button>
+            </div>
+          </div>
+          <div class="play-card">
+            <h3>Memória de Cores</h3>
+            <div class="pads" id="memPads"></div>
+            <div class="actions">
+              <button class="btn" id="btnMemStart">Iniciar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <small>Feito para Yasmin Lima Pereira • Funciona offline • Exporte suas artes em PNG ou imprima</small>
+    </footer>
+  </div>
+
+  <script>
+  // Utilitários
+  const $ = (s)=>document.querySelector(s);
+  const $$ = (s)=>Array.from(document.querySelectorAll(s));
+  const speak = (text)=>{ try{ const u = new SpeechSynthesisUtterance(text); u.lang='pt-BR'; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} };
+  const dl = (blob, name)=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000); };
+
+  // Tabs
+  $$('.tab').forEach(t=> t.addEventListener('click', ()=>{
+    $$('.tab').forEach(x=>{ x.classList.remove('active'); x.setAttribute('aria-selected','false'); });
+    t.classList.add('active'); t.setAttribute('aria-selected','true');
+    const id = 'tab-' + t.dataset.tab;
+    $$('.screen').forEach(s=> s.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+  }));
+
+  // Ajuda
+  $('#btnHelp').addEventListener('click', ()=>{
+    alert('Bem-vinda ao Ateliê da Yasmin!\n\nDesenhar: rabisque com o mouse ou toque.\nPintar: escolha um modelo e toque nas áreas para colorir.\nLer: história interativa com voz.\nDivertir: joguinhos rápidos.\n\nExportar: use o botão Exportar para salvar sua arte em PNG ou imprimir.');
+  });
+
+  // Exportar / Imprimir
+  function captureActive(){
+    const active = document.querySelector('.screen:not(.hidden) .paper');
+    if(!active){ alert('Nada para exportar nesta aba.'); return; }
+    // Para canvas: toDataURL; Para SVG: serializar
+    if(active.tagName.toLowerCase()==='canvas'){
+      active.toBlob((blob)=>{ if(blob) dl(blob, 'arte-yasmin.png'); });
+    } else if(active.tagName.toLowerCase()==='svg'){
+      const s = new XMLSerializer().serializeToString(active);
+      const blob = new Blob([s], {type:'image/svg+xml'});
+      dl(blob, 'arte-yasmin.svg');
+    }
+  }
+  $('#btnPrint').addEventListener('click', ()=>{
+    captureActive();
+    setTimeout(()=>window.print(), 400);
+  });
+
+  // ============ Desenhar ============
+  (function(){
+    const c = $('#canvasDraw'); const g = c.getContext('2d');
+    const color = $('#drawColor'); const size = $('#drawSize');
+    let drawing=false, last=null, erase=false;
+
+    function resizeToPixelRatio(){
+      const ratio = window.devicePixelRatio || 1;
+      const r = c.getBoundingClientRect();
+      c.width = Math.floor(r.width*ratio); c.height = Math.floor(r.height*ratio);
+      g.scale(ratio, ratio);
+      redrawBg();
+    }
+
+    function redrawBg(){
+      g.fillStyle = '#fff'; g.fillRect(0,0,c.width, c.height);
+      g.fillStyle = '#00000012';
+      for(let x=0;x<c.width;x+=40){ g.fillRect(x,0,1,c.height);} for(let y=0;y<c.height;y+=40){ g.fillRect(0,y,c.width,1);}    
+    }
+
+    function pos(e){ const r=c.getBoundingClientRect(); const t=e.touches?e.touches[0]:e; return {x:(t.clientX-r.left), y:(t.clientY-r.top)}; }
+    function dot(p){ g.beginPath(); g.arc(p.x, p.y, size.value/2, 0, Math.PI*2); g.fill(); }
+
+    function draw(p){
+      g.strokeStyle = erase? '#fff' : color.value;
+      g.lineWidth = size.value; g.lineCap='round'; g.lineJoin='round';
+      if(!last){ g.fillStyle = g.strokeStyle; dot(p); last=p; return; }
+      g.beginPath(); g.moveTo(last.x,last.y); g.lineTo(p.x,p.y); g.stroke(); last=p;
+    }
+
+    c.addEventListener('mousedown', e=>{ drawing=true; last=null; draw(pos(e)); });
+    c.addEventListener('mousemove', e=>{ if(drawing) draw(pos(e)); });
+    window.addEventListener('mouseup', ()=> drawing=false);
+
+    c.addEventListener('touchstart', e=>{ drawing=true; last=null; draw(pos(e)); e.preventDefault(); }, {passive:false});
+    c.addEventListener('touchmove', e=>{ if(drawing) draw(pos(e)); e.preventDefault(); }, {passive:false});
+    c.addEventListener('touchend', ()=> drawing=false);
+
+    $('#btnEraser').addEventListener('click', ()=>{ erase=!erase; $('#btnEraser').classList.toggle('active', erase); });
+    $('#btnClearDraw').addEventListener('click', ()=>{ redrawBg(); });
+
+    // Ajuste responsivo
+    const ro = new ResizeObserver(resizeToPixelRatio); ro.observe(c.parentElement);
+    resizeToPixelRatio();
+  })();
+
+  // ============ Pintar (SVG) ============
+  (function(){
+    const svg = $('#svgPaint'); const sel = $('#paintTemplate'); const clr = $('#paintColor');
+
+    function clear(){ svg.innerHTML=''; svg.style.background='#fff'; }
+
+    function makeArea(d){ const p=document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('d', d); p.setAttribute('fill', '#ffffff'); p.setAttribute('stroke', '#000'); p.setAttribute('stroke-width', '2'); p.style.cursor='pointer'; p.addEventListener('click', ()=> p.setAttribute('fill', clr.value)); return p; }
+
+    function loadTemplate(name){
+      clear();
+      if(name==='flower'){
+        const petals = [
+          'M450 200 C500 150, 580 150, 600 220 C580 290, 500 290, 450 240 Z',
+          'M450 200 C400 150, 320 150, 300 220 C320 290, 400 290, 450 240 Z',
+          'M450 200 C500 180, 520 120, 470 100 C420 120, 400 180, 450 200 Z',
+          'M450 200 C500 220, 520 280, 470 300 C420 280, 400 220, 450 200 Z'
+        ];
+        petals.forEach(d=> svg.appendChild(makeArea(d)));
+        const center = document.createElementNS('http://www.w3.org/2000/svg','circle'); center.setAttribute('cx','450'); center.setAttribute('cy','220'); center.setAttribute('r','35'); center.setAttribute('fill','#fff'); center.setAttribute('stroke','#000'); center.setAttribute('stroke-width','2'); center.addEventListener('click', ()=> center.setAttribute('fill', clr.value)); svg.appendChild(center);
+        const stem = document.createElementNS('http://www.w3.org/2000/svg','rect'); stem.setAttribute('x','440'); stem.setAttribute('y','255'); stem.setAttribute('width','20'); stem.setAttribute('height','200'); stem.setAttribute('fill','#fff'); stem.setAttribute('stroke','#000'); stem.setAttribute('stroke-width','2'); stem.addEventListener('click', ()=> stem.setAttribute('fill', clr.value)); svg.appendChild(stem);
+      }
+      if(name==='butterfly'){
+        const left = 'M420 260 C340 220, 320 140, 380 120 C440 110, 470 170, 450 200 C440 230, 440 250, 420 260 Z';
+        const right = 'M480 260 C560 220, 580 140, 520 120 C460 110, 430 170, 450 200 C460 230, 460 250, 480 260 Z';
+        svg.appendChild(makeArea(left)); svg.appendChild(makeArea(right));
+        const body = document.createElementNS('http://www.w3.org/2000/svg','rect'); body.setAttribute('x','445'); body.setAttribute('y','180'); body.setAttribute('width','10'); body.setAttribute('height','120'); body.setAttribute('fill','#fff'); body.setAttribute('stroke','#000'); body.setAttribute('stroke-width','2'); body.addEventListener('click', ()=> body.setAttribute('fill', clr.value)); svg.appendChild(body);
+      }
+      if(name==='house'){
+        const base = document.createElementNS('http://www.w3.org/2000/svg','rect'); base.setAttribute('x','350'); base.setAttribute('y','260'); base.setAttribute('width','200'); base.setAttribute('height','160'); base.setAttribute('fill','#fff'); base.setAttribute('stroke','#000'); base.setAttribute('stroke-width','2'); base.addEventListener('click', ()=> base.setAttribute('fill', clr.value)); svg.appendChild(base);
+        const roof = 'M340 260 L450 180 L560 260 Z'; svg.appendChild(makeArea(roof));
+        const door = document.createElementNS('http://www.w3.org/2000/svg','rect'); door.setAttribute('x','430'); door.setAttribute('y','330'); door.setAttribute('width','40'); door.setAttribute('height','90'); door.setAttribute('fill','#fff'); door.setAttribute('stroke','#000'); door.setAttribute('stroke-width','2'); door.addEventListener('click', ()=> door.setAttribute('fill', clr.value)); svg.appendChild(door);
+        const win = document.createElementNS('http://www.w3.org/2000/svg','rect'); win.setAttribute('x','380'); win.setAttribute('y','290'); win.setAttribute('width','40'); win.setAttribute('height','40'); win.setAttribute('fill','#fff'); win.setAttribute('stroke','#000'); win.setAttribute('stroke-width','2'); win.addEventListener('click', ()=> win.setAttribute('fill', clr.value)); svg.appendChild(win);
+      }
+    }
+
+    sel.addEventListener('change', ()=> loadTemplate(sel.value));
+    $('#btnClearPaint').addEventListener('click', ()=> loadTemplate(sel.value));
+    loadTemplate('flower');
+  })();
+
+  // ============ Ler (História) ============
+  (function(){
+    const pages = [
+      'Era uma vez uma menina chamada Yasmin Lima Pereira que adorava cores e desenhos.',
+      'Um dia, ela encontrou um lápis mágico que ganhava vida quando ela sorria.',
+      'O lápis a convidou para um passeio: cada desenho poderia virar realidade!',
+      'E assim, Yasmin desenhou um jardim de flores que dançavam ao vento.',
+      'E desenhou também uma borboleta que cantava toda vez que pousava numa flor.',
+      'No fim do dia, ela descobriu que a maior magia estava em sua imaginação.'
+    ];
+    let i = 0; const el = $('#storyPage');
+    function render(){ el.textContent = pages[i]; }
+    $('#btnPrev').addEventListener('click', ()=>{ i = Math.max(0, i-1); render(); });
+    $('#btnNext').addEventListener('click', ()=>{ i = Math.min(pages.length-1, i+1); render(); });
+    $('#btnSpeak').addEventListener('click', ()=> speak(pages[i]));
+    render();
+  })();
+
+  // ============ Joguinhos (Divertir) ============
+  (function(){
+    // Ligue os Pontos simples
+    const c = $('#canvasDots'); const g = c.getContext('2d');
+    let pts = []; let order = []; let idx=0;
+    function newDots(){
+      const n = 8; pts = []; order = []; idx=0;
+      for(let i=0;i<n;i++){ pts.push({x:50+Math.random()*400, y:50+Math.random()*250}); order.push(i); }
+      order.sort(()=>Math.random()-0.5);
+      draw();
+    }
+    function draw(){
+      g.clearRect(0,0,c.width,c.height); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
+      g.strokeStyle='#0003'; g.setLineDash([4,6]); g.strokeRect(10,10,c.width-20,c.height-20); g.setLineDash([]);
+      g.strokeStyle='#06c'; g.lineWidth=2; g.beginPath();
+      for(let i=0;i<idx;i++){ const a=pts[order[i]], b=pts[order[i+1]]; if(!b) break; g.moveTo(a.x,a.y); g.lineTo(b.x,b.y);} g.stroke();
+      g.fillStyle='#000'; g.font='14px Nunito'; g.textAlign='center';
+      pts.forEach((p,i)=>{ g.beginPath(); g.fillStyle = i===order[idx]? '#e91e63':'#000'; g.arc(p.x,p.y,7,0,Math.PI*2); g.fill(); g.fillStyle='#000'; g.fillText(String(i+1), p.x, p.y-12); });
+    }
+    function hit(x,y){ for(let i=0;i<pts.length;i++){ if(Math.hypot(x-pts[i].x,y-pts[i].y)<=10) return i; } return -1; }
+    c.addEventListener('click', (e)=>{ const r=c.getBoundingClientRect(); const x=e.clientX-r.left, y=e.clientY-r.top; const h=hit(x,y); if(h===order[idx]){ idx++; if(idx>=order.length) setTimeout(()=>alert('Parabéns!'), 100); draw(); }});
+    $('#btnDotsNew').addEventListener('click', newDots); newDots();
+
+    // Memória de cores simples
+    const pads = $('#memPads'); const colors=['#ff6b6b','#6bc1ff','#6bff95','#ffd66b'];
+    let seq=[], user=[], busy=false;
+    function makePad(c,i){ const b=document.createElement('button'); b.className='pad'; b.style.setProperty('--pad-color', c); b.addEventListener('click', ()=> press(i)); return b; }
+    colors.forEach((c,i)=> pads.appendChild(makePad(c,i)));
+    function press(i){ if(busy||seq.length===0) return; user.push(i); flash(i); const k=user.length-1; if(user[k]!==seq[k]){ alert('Ops! Tente novamente.'); seq=[]; user=[]; return; } if(user.length===seq.length){ if(seq.length>=6){ alert('Muito bem!'); seq=[]; } else { user=[]; setTimeout(next, 400); } } }
+    function flash(i){ const el=pads.children[i]; el.classList.add('active'); setTimeout(()=> el.classList.remove('active'), 180); }
+    function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+    async function play(){ busy=true; for(const i of seq){ await sleep(250); flash(i);} busy=false; }
+    function next(){ if(busy) return; user=[]; seq.push(Math.floor(Math.random()*4)); play(); }
+    $('#btnMemStart').addEventListener('click', next);
+  })();
+  </script>
+</body>
+</html>
